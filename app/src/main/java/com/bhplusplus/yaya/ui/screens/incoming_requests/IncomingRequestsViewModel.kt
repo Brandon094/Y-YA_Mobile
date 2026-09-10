@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.bhplusplus.yaya.data.SupabaseManager
 import com.bhplusplus.yaya.data.models.ServiceRequest
 import com.bhplusplus.yaya.utils.FormatterUtils
+import com.bhplusplus.yaya.utils.ValidationUtils
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
@@ -214,10 +215,16 @@ class IncomingRequestsViewModel : ViewModel() {
 
     /**
      * Actualiza el estado de una solicitud (Aceptar/Rechazar).
+     * Si el estado es 'accepted', valida colisiones de agenda.
      */
     fun updateRequestStatus(requestId: String, newStatus: String) {
         viewModelScope.launch {
             try {
+                if (newStatus == "accepted") {
+                    val isConflicting = checkScheduleConflict(requestId)
+                    if (isConflicting) return@launch
+                }
+
                 SupabaseManager.client.postgrest["requests"].update({
                     set("status", newStatus)
                 }) {
@@ -229,6 +236,52 @@ class IncomingRequestsViewModel : ViewModel() {
                 Log.e("IncomingReqVM", "Error updating status: ${e.message}")
                 errorMessage = "No se pudo actualizar el estado."
             }
+        }
+    }
+
+    /**
+     * Verifica si aceptar esta solicitud causa un traslape con otros servicios ya aceptados.
+     */
+    private suspend fun checkScheduleConflict(targetId: String): Boolean {
+        try {
+            val targetRequest = requests.find { it.domain.id == targetId }?.domain ?: return false
+            val targetDate = targetRequest.scheduled_date?.take(10) ?: return false
+            val targetStart = java.time.OffsetDateTime.parse(targetRequest.scheduled_date)
+            val durationMin = ValidationUtils.parseDurationToMinutes(targetRequest.services?.estimated_time)
+            val targetEnd = targetStart.plusMinutes(durationMin.toLong())
+
+            // Buscamos otras solicitudes YA aceptadas para el mismo día
+            val userId = SupabaseManager.client.auth.currentUserOrNull()?.id ?: return false
+            val existingAccepted = SupabaseManager.client.postgrest["requests"]
+                .select(Columns.raw("*, services!inner(*)")) {
+                    filter {
+                        eq("services.provider_id", userId)
+                        neq("id", targetId)
+                        or {
+                            eq("status", "accepted")
+                            eq("status", "in_progress")
+                        }
+                    }
+                }
+                .decodeList<ServiceRequest>()
+                .filter { it.scheduled_date?.take(10) == targetDate }
+
+            for (req in existingAccepted) {
+                val reqStart = java.time.OffsetDateTime.parse(req.scheduled_date)
+                val reqDuration = ValidationUtils.parseDurationToMinutes(req.services?.estimated_time)
+                val reqEnd = reqStart.plusMinutes(reqDuration.toLong())
+
+                // Lógica de traslape: (StartA < EndB) && (EndA > StartB)
+                if (targetStart.isBefore(reqEnd) && targetEnd.isAfter(reqStart)) {
+                    val timeRange = "${reqStart.toLocalTime().toString().take(5)} - ${reqEnd.toLocalTime().toString().take(5)}"
+                    errorMessage = "Conflicto de agenda: Ya tienes un compromiso aceptado de $timeRange para este día."
+                    return true
+                }
+            }
+            return false
+        } catch (e: Exception) {
+            Log.e("IncomingReqVM", "Error en validación de agenda: ${e.message}")
+            return false
         }
     }
 }

@@ -136,6 +136,26 @@ object ValidationUtils {
     }
 
     /**
+     * Parsea una cadena de duración estructurada (ej: "2 Horas", "30 Minutos") a minutos.
+     */
+    fun parseDurationToMinutes(durationString: String?): Int {
+        if (durationString.isNullOrBlank()) return 60 // Default 1 hora
+        return try {
+            val parts = durationString.split(" ")
+            val amount = parts[0].toInt()
+            val unit = parts[1].lowercase()
+            when {
+                unit.contains("minuto") -> amount
+                unit.contains("hora") -> amount * 60
+                unit.contains("día") -> amount * 24 * 60
+                else -> 60
+            }
+        } catch (_: Exception) {
+            60
+        }
+    }
+
+    /**
      * Valida que una fecha programada sea hoy o futura (no del pasado).
      */
     fun isValidFutureDate(dateString: String): Boolean {

@@ -77,9 +77,9 @@ Este documento describe la hoja de ruta estratégica para el desarrollo de YÁYA
 - [x] **Estabilidad de Layouts & CI/CD:** Fix de `IllegalStateException` en scrolleables Compose, símbolos NDK FULL y CodeQL CI/CD con Java 17.
 - [ ] **Carga de Datos Real:** Fase de pruebas con usuarios reales (Mauro, Harold, Brandon).
 
-## Hito 8: Integridad de Agenda y Seguridad Operativa (Corto Plazo)
-- [ ] **Detector de Colisiones en Aceptación:** Implementar validación server-side o en ViewModel para impedir que un prestador acepte dos servicios en la misma franja horaria.
-- [ ] **Cálculo de Ventana de Tiempo:** Uso del campo `estimated_time` para bloquear automáticamente el calendario del prestador tras un Handshake exitoso.
+## Hito 8: Integridad de Agenda y Seguridad Operativa (Corto Plazo) - 🟢 COMPLETO
+- [x] **Detector de Colisiones en Aceptación:** Implementar validación server-side o en ViewModel para impedir que un prestador acepte dos servicios en la misma franja horaria.
+- [x] **Cálculo de Ventana de Tiempo:** Uso del campo `estimated_time` para bloquear automáticamente el calendario del prestador tras un Handshake exitoso.
 
 ## Futuro (Post-MVP & Expansión Comercial)
 ### Inteligencia de Ubicación

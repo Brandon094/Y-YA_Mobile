@@ -40,6 +40,11 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/spec/v2.0.
 - **Documentación del Esquema Maestro DDL SQL de Base de Datos (`DATABASE_SCHEMA.md`):**
     - Creación e integración del documento maestro `docs/02-architecture/DATABASE_SCHEMA.md` con la definición DDL técnica completa de creación de tablas en PostgreSQL Supabase v1.2.0 para las 9 tablas del sistema (`profiles`, `categories`, `services`, `availability`, `requests`, `ratings`, `messages`, `reports`, `service_images`).
     - Inclusión del resumen de relaciones de clave foránea (`FOREIGN KEYs`), restricciones de verificación e integridad (`CHECK constraints`), claves primarias y valores por defecto (`DEFAULT`).
+- **Implementación del Detector de Colisiones en Aceptación y Blindaje de Agenda (`IncomingRequestsViewModel.kt` & `ValidationUtils.kt`):**
+    - **Validación de Solapamiento de Horarios:** Adición de la función `checkScheduleConflict` que impide la aceptación de solicitudes que se crucen con compromisos previos en estado `accepted` o `in_progress`.
+    - **Cálculo de Ventana de Servicio:** Lógica de cálculo del rango de ocupación basada en el campo `estimated_time` de la solicitud.
+    - **Utilidad de Parsing de Duración:** Incorporación de `ValidationUtils.parseDurationToMinutes` para procesar duraciones estructuradas (ej: "1.5 Horas", "45 Minutos") en minutos operables.
+    - **Mensaje de Error Preventivo:** Notificación clara al prestador ante conflictos detectados: *"Conflicto de agenda: Ya tienes un compromiso aceptado de [Hora Inicio] - [Hora Fin] para este día."*.
 
 ### Cambiado
 - **Actualización Optimista e Inmediata en Memoria para Suspensión/Reactivación (`AdminViewModel.kt`):**
